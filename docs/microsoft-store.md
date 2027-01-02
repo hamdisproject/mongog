@@ -15,8 +15,8 @@ updates itself, so this version does not look for updates.
    | `STORE_PUBLISHER_NAME` | `Package/Properties/PublisherDisplayName` |
 
 3. Run the **Packages** workflow on `main` and download the
-   `mongog-microsoft-store` artifact. Without the variables the file name contains
-   `TEST`, and the Store does not accept it.
+   `mongog-microsoft-store` artifact within a day. Without the variables the
+   file name contains `TEST`, and the Store does not accept it.
 4. Upload the `.msix` file in Partner Center. Every submission needs a higher
    version than the last one.
 
