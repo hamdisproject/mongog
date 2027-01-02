@@ -160,7 +160,10 @@ impl Updates {
         }
         let mut status = match &self.source {
             Some(_) => self.state.lock().unwrap().status.clone(),
-            None => json!({ "phase": "not-supported", "delivery": DELIVERY }),
+            None => {
+                let delivery = if crate::store::data_directory().is_some() { "store" } else { DELIVERY };
+                json!({ "phase": "not-supported", "delivery": delivery })
+            }
         };
         status["currentVersion"] = self.current.as_str().into();
         status

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useSettingsStore } from '../../stores/settings.js';
+import { useUpdatesStore } from '../../stores/updates.js';
 import { useWorkspaceStore } from '../../stores/workspace.js';
 import type { BsonDisplayMode } from '../../../shared/ejson/index.js';
 import type { ToolbarAction } from '../../../shared/domain/index.js';
@@ -203,6 +204,7 @@ export function SettingsView() {
   })));
   const openActivityLog = useWorkspaceStore((state) => state.openActivityLog);
   const openReleaseNotes = useWorkspaceStore((state) => state.openReleaseNotes);
+  const updateDelivery = useUpdatesStore((state) => state.delivery);
   const openUpdates = useWorkspaceStore((state) => state.openUpdates);
   const [auditMessage, setAuditMessage] = useState<string | null>(null);
   const [installedVersion, setInstalledVersion] = useState<string>(LATEST_RELEASE.version);
@@ -831,21 +833,23 @@ export function SettingsView() {
               </button>
             </div>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', gap: '14px 24px', padding: 17, borderTop: `1px solid ${theme.colors.border}` }}>
-            <div>
-              <strong style={{ display: 'block', fontSize: 12 }}>Send installation ID</strong>
-              <span style={{ display: 'block', marginTop: 4, color: theme.colors.textMuted, fontSize: 11, lineHeight: 1.45 }}>
-                Send a random ID to mongog.com with update checks, so that installations can be counted. Updates work the same without it.{' '}
-                <a href={PRIVACY_POLICY_URL} target="_blank" rel="noreferrer" style={{ color: theme.colors.text }}>Privacy policy</a>
-              </span>
+          {updateDelivery !== 'store' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', gap: '14px 24px', padding: 17, borderTop: `1px solid ${theme.colors.border}` }}>
+              <div>
+                <strong style={{ display: 'block', fontSize: 12 }}>Send installation ID</strong>
+                <span style={{ display: 'block', marginTop: 4, color: theme.colors.textMuted, fontSize: 11, lineHeight: 1.45 }}>
+                  Send a random ID to mongog.com with update checks, so that installations can be counted. Updates work the same without it.{' '}
+                  <a href={PRIVACY_POLICY_URL} target="_blank" rel="noreferrer" style={{ color: theme.colors.text }}>Privacy policy</a>
+                </span>
+              </div>
+              <PreferenceSwitch
+                label="Send installation ID"
+                checked={settings.updates.sendInstallationId}
+                disabled={!loaded || saving}
+                onChange={() => void setSendInstallationId(!settings.updates.sendInstallationId)}
+              />
             </div>
-            <PreferenceSwitch
-              label="Send installation ID"
-              checked={settings.updates.sendInstallationId}
-              disabled={!loaded || saving}
-              onChange={() => void setSendInstallationId(!settings.updates.sendInstallationId)}
-            />
-          </div>
+          )}
         </section>
 
         <div aria-live="polite" style={{ minHeight: 20, marginTop: 10, color: error ? theme.colors.danger : theme.colors.textMuted, fontSize: 12 }}>

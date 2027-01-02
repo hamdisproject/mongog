@@ -20,6 +20,7 @@ pub mod script;
 pub mod settings;
 pub mod shell;
 pub mod storage;
+pub mod store;
 pub mod supervisor;
 pub mod table_file;
 pub mod transfer;

@@ -5,7 +5,7 @@ import { useWorkspaceStore } from '../../stores/workspace.js';
 import { theme } from '../../theme.js';
 import { MongoGBrand } from '../Brand/MongoGBrand.js';
 import { LATEST_RELEASE } from '../../release-notes.js';
-import { MONGOG_RELEASES_URL } from '../../../shared/ipc/index.js';
+import { MONGOG_RELEASES_URL, type UpdateDelivery } from '../../../shared/ipc/index.js';
 
 export function UpdatesView() {
   const {
@@ -72,7 +72,9 @@ export function UpdatesView() {
               </span>
             </div>
             <p style={{ maxWidth: 640, margin: '10px 0 0', color: theme.colors.textMuted, fontSize: 13, lineHeight: 1.6 }}>
-              {delivery === 'website'
+              {delivery === 'store'
+                ? 'The Microsoft Store installs new MongoG versions. You can look for them under Library in the Store app.'
+                : delivery === 'website'
                 ? 'Check for new MongoG versions here, then download Windows releases from mongog.com.'
                 : 'Check for new MongoG versions and install them here. Downloading and installing requires an internet connection; you will be asked to restart the app once the download finishes.'}
             </p>
@@ -105,14 +107,16 @@ export function UpdatesView() {
             )}
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 18 }}>
-              <button
-                type="button"
-                onClick={() => void check()}
-                disabled={phase === 'checking' || phase === 'downloading'}
-                style={buttonStyle({ secondary: true })}
-              >
-                {phase === 'checking' ? 'Checking…' : 'Check for updates'}
-              </button>
+              {delivery !== 'store' && (
+                <button
+                  type="button"
+                  onClick={() => void check()}
+                  disabled={phase === 'checking' || phase === 'downloading'}
+                  style={buttonStyle({ secondary: true })}
+                >
+                  {phase === 'checking' ? 'Checking…' : 'Check for updates'}
+                </button>
+              )}
 
               {delivery === 'in-app' && canUpdate(phase) && availableVersion && (
                 <button
@@ -203,7 +207,7 @@ function StatusLine({
   error,
 }: {
   phase: string;
-  delivery: 'in-app' | 'website';
+  delivery: UpdateDelivery;
   availableVersion: string | null;
   error: string | null;
 }) {
@@ -231,7 +235,9 @@ function StatusLine({
       text = 'Download finished. Restart the app to install.';
       break;
     case 'not-supported':
-      text = delivery === 'website'
+      text = delivery === 'store'
+        ? 'The Microsoft Store keeps MongoG up to date.'
+        : delivery === 'website'
         ? 'In-app updates are disabled on Windows. Check mongog.com for the latest release.'
         : 'Automatic updates are not available for this build. Check the website for the latest release.';
       break;

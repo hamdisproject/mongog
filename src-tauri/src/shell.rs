@@ -18,6 +18,7 @@ use tokio::sync::{Notify, oneshot};
 use crate::ipc::{Config, DialogAnswer, Dialogs, Ipc, OpenDialog, SaveDialog};
 use crate::settings::normalize_settings;
 use crate::storage::Database;
+use crate::store;
 use crate::update::{self, DEFAULT_FEED, Feed, Source};
 use crate::vault::{OsKeyStore, SecretVault};
 
@@ -60,11 +61,16 @@ fn variable(name: &str) -> Option<String> {
 fn setup(app: &AppHandle) -> SetupResult<()> {
     let test_data = variable("MONGOG_E2E_USER_DATA");
     // The folder of the Electron versions, so that everything saved there stays.
-    let directory = match &test_data {
+    let earlier = match &test_data {
         Some(path) => PathBuf::from(path),
         None => app.path().config_dir()?.join("MongoG"),
     };
+    let store = store::data_directory().filter(|_| test_data.is_none());
+    let directory = store.clone().unwrap_or_else(|| earlier.clone());
     std::fs::create_dir_all(&directory)?;
+    if store.is_some() {
+        store::import(&earlier.join("mongog.db"), &directory.join("mongog.db")).map_err(|error| error.message)?;
+    }
     let db = Arc::new(Database::open(&directory.join("mongog.db")).map_err(|error| error.message)?);
 
     update::apply_installer_choice(&db, &directory).map_err(|error| error.message)?;
@@ -72,7 +78,8 @@ fn setup(app: &AppHandle) -> SetupResult<()> {
     // Only an isolated test run may pretend that there is an update.
     let pretended = test_data.and_then(|_| variable("MONGOG_UPDATE_E2E_VERSION")).map(Source::Fixed);
     // On Linux only the RPM package can be updated.
-    let updatable = !tauri::is_dev() && (!cfg!(target_os = "linux") || bundle_type() == Some(BundleType::Rpm));
+    let updatable =
+        store.is_none() && !tauri::is_dev() && (!cfg!(target_os = "linux") || bundle_type() == Some(BundleType::Rpm));
     let feed = Feed {
         url: variable("MONGOG_UPDATE_FEED_URL").unwrap_or_else(|| DEFAULT_FEED.into()),
         device_id: {
@@ -85,7 +92,7 @@ fn setup(app: &AppHandle) -> SetupResult<()> {
     let updated = app.clone();
     let sender = app.clone();
     let config = Config {
-        vault: SecretVault::new(db.clone(), Box::new(OsKeyStore { directory })),
+        vault: SecretVault::new(db.clone(), Box::new(OsKeyStore { directory: earlier })),
         db: db.clone(),
         emit: Arc::new(move |name, payload| {
             let _ = sender.emit_to(WINDOW, name, payload);
@@ -103,10 +110,10 @@ fn setup(app: &AppHandle) -> SetupResult<()> {
     app.manage(Restart::default());
     // The services start tasks, which needs the runtime around them.
     app.manage(Arc::new(async_runtime::block_on(async { Ipc::new(config) })));
-    open_window(app, db)
+    open_window(app, db, store)
 }
 
-fn open_window(app: &AppHandle, db: Arc<Database>) -> SetupResult<()> {
+fn open_window(app: &AppHandle, db: Arc<Database>, store: Option<PathBuf>) -> SetupResult<()> {
     let state: Value =
         db.setting(WINDOW_STATE).ok().flatten().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
     let mut builder = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::default())
@@ -122,6 +129,9 @@ fn open_window(app: &AppHandle, db: Arc<Database>) -> SetupResult<()> {
             open_in_browser(url.as_str());
             NewWindowResponse::Deny
         });
+    if let Some(store) = store {
+        builder = builder.data_directory(store.join("webview"));
+    }
     if let Some([x, y, width, height]) = visible_bounds(app, &state["bounds"]) {
         builder = builder.position(x, y).inner_size(width, height);
     }

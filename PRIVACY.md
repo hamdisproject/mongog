@@ -14,6 +14,9 @@ latest version. With these requests, and when it downloads an update, it sends a
 random installation ID. The ID shows how many installations there are. It is not
 based on your hardware, name or account.
 
+The Microsoft Store version does not send these requests, because the Store
+updates it.
+
 ## What is stored
 
 For each request, mongog.com stores the installation ID, the time, the requested
