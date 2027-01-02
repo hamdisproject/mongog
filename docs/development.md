@@ -94,7 +94,7 @@ tag. Branch and pull-request pushes do not start this workflow. The separate
 lint, area-based unit and integration matrices, the Rust backend's own checks,
 and six parallel E2E jobs that run the interface against that backend.
 `packages.yml` builds unsigned packages of every platform when the packaging
-changes. The tag-based release workflow builds each package once with Tauri,
+changes, and the package for the [Microsoft Store](microsoft-store.md). The tag-based release workflow builds each package once with Tauri,
 starts it, and shares it with the final release job through artifacts.
 
 macOS release artifacts are signed with Apple Developer ID, notarized by Apple,

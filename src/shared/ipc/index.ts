@@ -454,7 +454,8 @@ export type UpdatePhase =
   | 'downloaded'
   | 'error';
 
-export type UpdateDelivery = 'in-app' | 'website';
+/** The Microsoft Store updates its version itself. */
+export type UpdateDelivery = 'in-app' | 'website' | 'store';
 
 export const MONGOG_RELEASES_URL = 'https://mongog.com/releases';
 

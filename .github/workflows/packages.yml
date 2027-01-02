@@ -7,6 +7,11 @@ on:
     paths:
       - '.github/workflows/packages.yml'
       - 'scripts/collect-release-artifacts.mjs'
+      - 'scripts/make-msix.mjs'
+      - 'scripts/msix-manifest.mjs'
+      - 'scripts/test-msix.mjs'
+      - 'scripts/windows-kit.mjs'
+      - 'assets/store/**'
       - 'scripts/smoke-tauri.mjs'
       - 'src-tauri/tauri.conf.json'
       - 'src-tauri/tauri.windows.conf.json'
@@ -14,6 +19,7 @@ on:
       - 'src-tauri/installer.nsh'
       - 'src-tauri/Cargo.lock'
       - 'src-tauri/src/shell.rs'
+      - 'src-tauri/src/store.rs'
       - 'src-tauri/src/update/installer.rs'
       - 'src-tauri/src/vault/electron.rs'
   workflow_dispatch:
@@ -89,6 +95,23 @@ jobs:
           $app = "$env:LOCALAPPDATA\MongoG\mongog.exe"
           node scripts/smoke-tauri.mjs --executable $app
           if ($LASTEXITCODE -ne 0) { throw 'The app did not start.' }
+      - name: Build and test the Microsoft Store package
+        if: matrix.platform == 'win32'
+        env:
+          STORE_IDENTITY_NAME: ${{ vars.STORE_IDENTITY_NAME }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          STORE_PUBLISHER_NAME: ${{ vars.STORE_PUBLISHER_NAME }}
+        run: |
+          node scripts/make-msix.mjs --output store-package
+          node scripts/test-msix.mjs --directory store-package --executable "$LOCALAPPDATA\\MongoG\\mongog.exe"
+      - uses: actions/upload-artifact@v4
+        if: matrix.platform == 'win32'
+        with:
+          name: mongog-microsoft-store
+          path: store-package
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
       - name: Start the Linux app
         if: matrix.platform == 'linux'
         run: |
